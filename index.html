@@ -15,9 +15,34 @@
         <link rel="stylesheet" href="css/leaflet-measure.css">
         <link rel="stylesheet" href="./custom_code/custom.css">
         <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
         #map {
-            width: 731px;
-            height: 503px;
+            width: 100vw;
+            height: 100vh;
+        }
+        .etiqueta-edificio-principal {
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            color: #00b8da;
+            font-weight: 800;
+            font-size: 12px;
+            text-shadow:
+                -1px -1px 0 #0f172a,
+                 1px -1px 0 #0f172a,
+                -1px  1px 0 #0f172a,
+                 1px  1px 0 #0f172a,
+                 0px  0px 4px rgba(0, 0, 0, 0.85);
+            padding: 0;
+        }
+        .etiqueta-edificio-principal::before {
+            display: none;
         }
         </style>
         <title>Atlas de uso de los edificios</title>
@@ -247,53 +272,82 @@
         });
         bounds_group.addLayer(layer_Limites_CU_2);
         map.addLayer(layer_Limites_CU_2);
+        function formatProp(val, decimals) {
+            if (val === null || val === undefined || String(val).trim() === '' || String(val).toUpperCase() === 'NULL' || String(val).toLowerCase() === 'undefined') {
+                return '';
+            }
+            if (typeof decimals === 'number' && !isNaN(parseFloat(val))) {
+                return Number(parseFloat(val).toFixed(decimals));
+            }
+            return autolinker.link(String(val).replace(/'/g, '\'').toLocaleString());
+        }
+
         function pop_EdificiosSecundarios_3(feature, layer) {
-            var popupContent = '<table>\
-                    <tr>\
-                        <th scope="row">nombre_of</th>\
-                        <td>' + (feature.properties['nombre_of'] !== null ? autolinker.link(String(feature.properties['nombre_of']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">tipo_uso</th>\
-                        <td>' + (feature.properties['tipo_uso'] !== null ? autolinker.link(String(feature.properties['tipo_uso']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">facul/dep</th>\
-                        <td>' + (feature.properties['facul/dep'] !== null ? autolinker.link(String(feature.properties['facul/dep']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">pisos</th>\
-                        <td>' + (feature.properties['pisos'] !== null ? autolinker.link(String(feature.properties['pisos']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">accesible</th>\
-                        <td>' + (feature.properties['accesible'] !== null ? autolinker.link(String(feature.properties['accesible']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">estado</th>\
-                        <td>' + (feature.properties['estado'] !== null ? autolinker.link(String(feature.properties['estado']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">sub_uso</th>\
-                        <td>' + (feature.properties['sub_uso'] !== null ? autolinker.link(String(feature.properties['sub_uso']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">zona_campu</th>\
-                        <td>' + (feature.properties['zona_campu'] !== null ? autolinker.link(String(feature.properties['zona_campu']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">etiq_ref</th>\
-                        <td>' + (feature.properties['etiq_ref'] !== null ? autolinker.link(String(feature.properties['etiq_ref']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">area_m2</th>\
-                        <td>' + (feature.properties['area_m2'] !== null ? autolinker.link(String(feature.properties['area_m2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">perimet_m</th>\
-                        <td>' + (feature.properties['perimet_m'] !== null ? autolinker.link(String(feature.properties['perimet_m']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                </table>';
+            var p = feature.properties || {};
+            var fid = formatProp(p['fid'] !== undefined ? p['fid'] : p['id']);
+            var faculDep = formatProp(p['facul/dep'] !== undefined ? p['facul/dep'] : p['facultad']);
+            var nombreOf = formatProp(p['nombre_of']);
+            var tipoUso = formatProp(p['tipo_uso']);
+            var subUso = formatProp(p['sub_uso']);
+            var areaM2 = formatProp(p['area_m2'], 2);
+            var pisos = formatProp(p['pisos']);
+            var perimetM = formatProp(p['perimet_m'], 2);
+            var estado = formatProp(p['estado']);
+            var zonaCampu = formatProp(p['zona_campu']);
+            var accesible = formatProp(p['accesible']);
+
+            var popupContent = '<div style="font-family: \'Segoe UI\', Arial, sans-serif; width: 280px; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #ffffff;">' +
+                '<div style="background: #0f294a; color: #ffffff; padding: 5px 10px; overflow: hidden;">' +
+                    '<span style="background: #f59e0b; color: #0f294a; font-weight: bold; padding: 1px 6px; border-radius: 3px; font-size: 10px;">' +
+                        fid +
+                    '</span>' +
+                    '<span style="background: #2563eb; color: #ffffff; padding: 1px 6px; border-radius: 8px; font-size: 9px; float: right;">' +
+                        faculDep +
+                    '</span>' +
+                '</div>' +
+                '<div style="padding: 6px 10px; border-bottom: 1px solid #e2e8f0;">' +
+                    '<div style="font-size: 13px; font-weight: 700; color: #0f172a; line-height: 1.2;">' +
+                        nombreOf +
+                    '</div>' +
+                    '<div style="font-size: 10px; color: #64748b;">' +
+                        faculDep +
+                    '</div>' +
+                '</div>' +
+                '<div style="padding: 6px 10px; background: #f8fafc;">' +
+                    '<div style="background: #1e3a8a; color: #ffffff; text-align: center; padding: 3px; border-radius: 3px; font-size: 9px; font-weight: 700; margin-bottom: 5px;">' +
+                        'FICHA TÉCNICA · ' + fid +
+                    '</div>' +
+                    '<div style="font-size: 10px; color: #334155; margin-bottom: 6px; line-height: 1.3;">' +
+                        '<div><strong>Uso:</strong> ' + tipoUso + ' · <strong>Sub-uso:</strong> ' + subUso + '</div>' +
+                    '</div>' +
+                    '<table style="width: 100%; border-collapse: separate; border-spacing: 4px; margin-bottom: 4px;">' +
+                        '<tr>' +
+                            '<td style="width: 50%; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px; text-align: center;">' +
+                                '<div style="font-size: 8px; color: #64748b; text-transform: uppercase;">Área</div>' +
+                                '<div style="font-size: 11px; font-weight: 700; color: #0f172a;">' + (areaM2 !== '' ? areaM2 + ' m²' : '') + '</div>' +
+                            '</td>' +
+                            '<td style="width: 50%; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px; text-align: center;">' +
+                                '<div style="font-size: 8px; color: #64748b; text-transform: uppercase;">Pisos</div>' +
+                                '<div style="font-size: 11px; font-weight: 700; color: #0f172a;">' + pisos + '</div>' +
+                            '</td>' +
+                        '</tr>' +
+                        '<tr>' +
+                            '<td style="width: 50%; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px; text-align: center;">' +
+                                '<div style="font-size: 8px; color: #64748b; text-transform: uppercase;">Perímetro</div>' +
+                                '<div style="font-size: 11px; font-weight: 700; color: #0f172a;">' + (perimetM !== '' ? perimetM + ' m' : '') + '</div>' +
+                            '</td>' +
+                            '<td style="width: 50%; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px; text-align: center;">' +
+                                '<div style="font-size: 8px; color: #64748b; text-transform: uppercase;">Estado</div>' +
+                                '<div style="font-size: 11px; font-weight: 700; color: #0f172a;">' + estado + '</div>' +
+                            '</td>' +
+                        '</tr>' +
+                    '</table>' +
+                    '<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 3px 6px; text-align: center; font-size: 9px; color: #475569;">' +
+                        '<strong>ZONA:</strong> ' + zonaCampu + ' · <strong>ACCESIBLE:</strong> ' + accesible +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+
             var content = removeEmptyRowsFromPopupContent(popupContent, feature);
 			layer.on('popupopen', function(e) {
 				addClassToPopupIfMedia(content, e.popup);
@@ -331,74 +385,93 @@
         bounds_group.addLayer(layer_EdificiosSecundarios_3);
         map.addLayer(layer_EdificiosSecundarios_3);
         function pop_EdificiosPrincipales_4(feature, layer) {
-            var popupContent = '<table>\
-                    <tr>\
-                        <td colspan="2"><strong>nombre_of</strong><br />' + (feature.properties['nombre_of'] !== null ? autolinker.link(String(feature.properties['nombre_of']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">tipo_uso</th>\
-                        <td>' + (feature.properties['tipo_uso'] !== null ? autolinker.link(String(feature.properties['tipo_uso']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">pisos</th>\
-                        <td>' + (feature.properties['pisos'] !== null ? autolinker.link(String(feature.properties['pisos']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">accesible</th>\
-                        <td>' + (feature.properties['accesible'] !== null ? autolinker.link(String(feature.properties['accesible']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <td colspan="2"><strong>estado</strong><br />' + (feature.properties['estado'] !== null ? autolinker.link(String(feature.properties['estado']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">sub_uso</th>\
-                        <td>' + (feature.properties['sub_uso'] !== null ? autolinker.link(String(feature.properties['sub_uso']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">zona_campu</th>\
-                        <td>' + (feature.properties['zona_campu'] !== null ? autolinker.link(String(feature.properties['zona_campu']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">area_m2</th>\
-                        <td>' + (feature.properties['area_m2'] !== null ? autolinker.link(String(feature.properties['area_m2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">perimet_m</th>\
-                        <td>' + (feature.properties['perimet_m'] !== null ? autolinker.link(String(feature.properties['perimet_m']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">id_edifici</th>\
-                        <td>' + (feature.properties['id_edifici'] !== null ? autolinker.link(String(feature.properties['id_edifici']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">facultad</th>\
-                        <td>' + (feature.properties['facultad'] !== null ? autolinker.link(String(feature.properties['facultad']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">anio_const</th>\
-                        <td>' + (feature.properties['anio_const'] !== null ? autolinker.link(String(feature.properties['anio_const']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">total_aula</th>\
-                        <td>' + (feature.properties['total_aula'] !== null ? autolinker.link(String(feature.properties['total_aula']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <td colspan="2"><strong>total_bañ</strong><br />' + (feature.properties['total_bañ'] !== null ? autolinker.link(String(feature.properties['total_bañ']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">x</th>\
-                        <td>' + (feature.properties['x'] !== null ? autolinker.link(String(feature.properties['x']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                    <tr>\
-                        <th scope="row">y</th>\
-                        <td>' + (feature.properties['y'] !== null ? autolinker.link(String(feature.properties['y']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
-                    </tr>\
-                </table>';
+            var p = feature.properties || {};
+            var idEdif = formatProp(p['id_edifici']);
+            var nombreOf = formatProp(p['nombre_of']);
+            var facultad = formatProp(p['facultad']);
+            var zonaCampu = formatProp(p['zona_campu']);
+            var tipoUso = formatProp(p['tipo_uso']);
+            var subUso = formatProp(p['sub_uso']);
+            var areaM2 = formatProp(p['area_m2'], 1);
+            var pisos = formatProp(p['pisos']);
+            var totalAula = formatProp(p['total_aula']);
+            var totalBan = formatProp(p['total_bañ']);
+            var anioConst = formatProp(p['anio_const']);
+            var coordX = formatProp(p['x'], 2);
+            var coordY = formatProp(p['y'], 2);
+
+            if (p['id_edifici'] !== null && p['id_edifici'] !== undefined && String(p['id_edifici']).trim() !== '') {
+                layer.bindTooltip(String(p['id_edifici']), {
+                    permanent: true,
+                    direction: 'center',
+                    className: 'etiqueta-edificio-principal'
+                });
+            }
+
+            var popupContent = '<div style="font-family: \'Segoe UI\', Arial, sans-serif; width: 280px; border: 1px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #ffffff;">' +
+                '<div style="background: #0f294a; color: #ffffff; padding: 5px 10px; overflow: hidden;">' +
+                    '<span style="background: #f59e0b; color: #0f294a; font-weight: bold; padding: 1px 6px; border-radius: 3px; font-size: 10px;">' +
+                        idEdif +
+                    '</span>' +
+                    '<span style="background: #2563eb; color: #ffffff; padding: 1px 6px; border-radius: 8px; font-size: 9px; float: right;">' +
+                        facultad +
+                    '</span>' +
+                '</div>' +
+                '<div style="padding: 6px 10px; border-bottom: 1px solid #e2e8f0;">' +
+                    '<div style="font-size: 13px; font-weight: 700; color: #0f172a; line-height: 1.2; text-transform: uppercase;">' +
+                        nombreOf +
+                    '</div>' +
+                    '<div style="font-size: 10px; color: #64748b;">' +
+                        facultad +
+                    '</div>' +
+                '</div>' +
+                '<div style="padding: 6px 10px; background: #f8fafc;">' +
+                    '<div style="background: #1e3a8a; color: #ffffff; text-align: center; padding: 3px; border-radius: 3px; font-size: 9px; font-weight: 700; margin-bottom: 5px;">' +
+                        'FICHA TÉCNICA · EDIFICIO ' + idEdif +
+                    '</div>' +
+                    '<div style="font-size: 10px; color: #334155; margin-bottom: 6px; line-height: 1.35;">' +
+                        '<div><strong>Ubicación:</strong> ' + zonaCampu + ' · <strong>Uso:</strong> ' + tipoUso + '</div>' +
+                        '<div><strong>Sub-uso:</strong> ' + subUso + '</div>' +
+                    '</div>' +
+                    '<table style="width: 100%; border-collapse: separate; border-spacing: 4px; margin-bottom: 4px;">' +
+                        '<tr>' +
+                            '<td style="width: 50%; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px; text-align: center;">' +
+                                '<div style="font-size: 8px; color: #64748b; text-transform: uppercase;">Área construida</div>' +
+                                '<div style="font-size: 11px; font-weight: 700; color: #0f172a;">' + (areaM2 !== '' ? areaM2 + ' m²' : '') + '</div>' +
+                            '</td>' +
+                            '<td style="width: 50%; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px; text-align: center;">' +
+                                '<div style="font-size: 8px; color: #64748b; text-transform: uppercase;">Niveles / pisos</div>' +
+                                '<div style="font-size: 11px; font-weight: 700; color: #0f172a;">' + pisos + '</div>' +
+                            '</td>' +
+                        '</tr>' +
+                    '</table>' +
+                    '<table style="width: 100%; border-collapse: separate; border-spacing: 4px; margin-bottom: 4px;">' +
+                        '<tr>' +
+                            '<td style="width: 30%; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px; text-align: center;">' +
+                                '<div style="font-size: 8px; color: #64748b; text-transform: uppercase;">Aulas</div>' +
+                                '<div style="font-size: 11px; font-weight: 700; color: #0f172a;">' + totalAula + '</div>' +
+                            '</td>' +
+                            '<td style="width: 28%; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px; text-align: center;">' +
+                                '<div style="font-size: 8px; color: #64748b; text-transform: uppercase;">Baños</div>' +
+                                '<div style="font-size: 11px; font-weight: 700; color: #0f172a;">' + totalBan + '</div>' +
+                            '</td>' +
+                            '<td style="width: 42%; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px; text-align: center;">' +
+                                '<div style="font-size: 8px; color: #64748b; text-transform: uppercase;">Año de construcción</div>' +
+                                '<div style="font-size: 11px; font-weight: 700; color: #0f172a;">' + anioConst + '</div>' +
+                            '</td>' +
+                        '</tr>' +
+                    '</table>' +
+                    '<div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px 6px; text-align: center; font-size: 9px; color: #475569;">' +
+                        '<strong>COORDENADAS UTM:</strong> X: ' + coordX + ', Y: ' + coordY +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+
             var content = removeEmptyRowsFromPopupContent(popupContent, feature);
-			layer.on('popupopen', function(e) {
-				addClassToPopupIfMedia(content, e.popup);
-			});
-			layer.bindPopup(content, { maxHeight: 400 });
+            layer.on('popupopen', function(e) {
+                addClassToPopupIfMedia(content, e.popup);
+            });
+            layer.bindPopup(content, { maxHeight: 420, maxWidth: 360 });
         }
 
         function style_EdificiosPrincipales_4_0(feature) {
